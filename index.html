@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>拼好电计算器 · 充电优惠计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+    body { font-family: 'Noto Sans SC', system-ui, sans-serif; }
+    .card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    input[type=number]::-webkit-inner-spin-button { opacity: 0.5; }
+    input[type=range] { accent-color: #10b981; }
+    .input-error { border-color: #ef4444 !important; }
+
+    /* 浅色主题 */
+    body.light { background-color: #f1f5f9; color: #0f172a; }
+    body.light .bg-gray-950 { background-color: #f1f5f9 !important; }
+    body.light .bg-gray-900 { background-color: #ffffff !important; }
+    body.light .bg-gray-800 { background-color: #f1f5f9 !important; }
+    body.light .bg-gray-700 { background-color: #e2e8f0 !important; }
+    body.light .hover\:bg-gray-700:hover { background-color: #e2e8f0 !important; }
+    body.light .border-gray-700 { border-color: #cbd5e1 !important; }
+    body.light .border-gray-600 { border-color: #cbd5e1 !important; }
+    body.light .text-gray-400 { color: #475569 !important; }
+    body.light .text-gray-300 { color: #334155 !important; }
+    body.light .text-gray-100 { color: #0f172a !important; }
+    body.light .text-emerald-400 { color: #059669 !important; }
+    body.light .text-red-400 { color: #dc2626 !important; }
+    body.light .text-red-300 { color: #b91c1c !important; }
+    body.light .bg-emerald-900\/30 { background-color: #ecfdf5 !important; }
+    body.light .bg-red-900\/40 { background-color: #fef2f2 !important; }
+    body.light .bg-amber-900\/30 { background-color: #fffbeb !important; }
+    body.light .text-amber-300 { color: #b45309 !important; }
+    body.light .border-amber-500 { border-color: #f59e0b !important; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+  <div class="max-w-7xl mx-auto p-6 pb-32 lg:pb-6">
+    <!-- 头部 -->
+    <header class="flex items-center justify-between mb-10">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl">🔋</div>
+        <div>
+          <h1 class="text-4xl font-bold tracking-tight">拼好电计算器</h1>
+          <p class="text-emerald-400 text-xl -mt-1">充电优惠计算器</p>
+        </div>
+      </div>
+      <button id="themeBtn" onclick="toggleTheme()" class="px-5 py-3 bg-gray-800 hover:bg-gray-700 rounded-2xl flex items-center gap-3 text-sm font-medium">
+        <i class="fas fa-moon"></i> <span id="themeText">浅色模式</span>
+      </button>
+    </header>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+      <!-- 输入面板 -->
+      <div class="lg:col-span-5">
+        <div class="bg-gray-900 rounded-3xl p-8 card lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+          <h2 class="text-2xl font-bold mb-8 flex items-center gap-3"><i class="fas fa-sliders-h text-emerald-500"></i>输入参数</h2>
+
+          <div class="space-y-6">
+            <!-- 常用配置 -->
+            <div class="bg-gray-800 rounded-2xl p-6 space-y-4">
+              <div class="flex items-center gap-2 text-sm text-gray-400 font-medium">
+                <i class="fas fa-car-side text-emerald-400"></i> 常用配置（车型电池）
+              </div>
+              <div id="presetGroup" class="grid grid-cols-2 gap-3"></div>
+              <div class="flex gap-2">
+                <input id="myPresetName" type="text" maxlength="20" placeholder="存为我的车型（如：我的 SU7）"
+                       class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                <button type="button" onclick="saveMyPreset()" class="shrink-0 px-3 py-2.5 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white">
+                  保存当前电池
+                </button>
+              </div>
+              <div class="text-xs text-gray-400 leading-relaxed">
+                电池容量取自新一代 SU7 官方参数配置表，选择后自动填入电池总度数，仍可手动修改；自定义车型会保存在本机浏览器。
+              </div>
+            </div>
+
+            <!-- 电池总度数 -->
+            <div>
+              <label class="text-sm text-gray-400 block mb-2">电池总度数 (kWh)</label>
+              <input id="battery" type="number" step="0.1" min="0" value="73" inputmode="decimal" oninput="onBatteryInput()"
+                     class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-2xl focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- 电量百分比 -->
+            <div class="grid grid-cols-2 gap-6">
+              <div>
+                <label class="text-sm text-gray-400 block mb-2">当前电量 (%)</label>
+                <input id="socFrom" type="number" step="1" min="0" max="100" value="20" inputmode="decimal" oninput="calc()"
+                       class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-2xl focus:outline-none focus:border-emerald-500">
+                <input id="socFromRange" type="range" min="0" max="100" step="1" value="20" class="w-full mt-3 cursor-pointer">
+              </div>
+              <div>
+                <label class="text-sm text-gray-400 block mb-2">充到电量 (%)</label>
+                <input id="socTo" type="number" step="1" min="0" max="100" value="100" inputmode="decimal" oninput="calc()"
+                       class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-2xl focus:outline-none focus:border-emerald-500">
+                <input id="socToRange" type="range" min="0" max="100" step="1" value="100" class="w-full mt-3 cursor-pointer">
+              </div>
+            </div>
+
+            <!-- 充电损耗 -->
+            <div>
+              <label class="text-sm text-gray-400 block mb-2">充电损耗 (%)</label>
+              <input id="loss" type="number" step="0.1" min="0" max="99" value="8" inputmode="decimal" oninput="calc()"
+                     class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-xl focus:outline-none focus:border-emerald-500">
+              <div class="flex flex-wrap gap-2 mt-3">
+                <button type="button" onclick="setLoss(8)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">公共快充 8%</button>
+                <button type="button" onclick="setLoss(7)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">家用交流桩 7%</button>
+                <button type="button" onclick="setLoss(15)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">随车充/插座 15%</button>
+              </div>
+            </div>
+
+            <!-- 电价 -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <label class="text-sm text-gray-400">电价 (元/度)</label>
+                <div class="flex bg-gray-800 rounded-xl p-1 border border-gray-700">
+                  <button type="button" data-pricemode="combined" onclick="setPriceMode('combined')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">合计电价</button>
+                  <button type="button" data-pricemode="split" onclick="setPriceMode('split')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">电费 + 服务费</button>
+                </div>
+              </div>
+              <div id="priceCombinedBox">
+                <input id="price" type="number" step="0.0001" min="0" value="0.6898" inputmode="decimal" oninput="calc()"
+                       class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-2xl focus:outline-none focus:border-emerald-500">
+              </div>
+              <div id="priceSplitBox" class="hidden space-y-3">
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="text-xs text-gray-400 block mb-1">电费 (元/度)</label>
+                    <input id="elecPrice" type="number" step="0.0001" min="0" value="0.2898" inputmode="decimal" oninput="onPriceInput()"
+                           class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-xl focus:outline-none focus:border-emerald-500">
+                  </div>
+                  <div>
+                    <label class="text-xs text-gray-400 block mb-1">服务费 (元/度)</label>
+                    <input id="serviceFee" type="number" step="0.0001" min="0" value="0.4" inputmode="decimal" oninput="onPriceInput()"
+                           class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-xl focus:outline-none focus:border-emerald-500">
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-gray-400">电费示例：</span>
+                  <button type="button" onclick="setElecPrice(0.29)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">谷电 0.29</button>
+                  <button type="button" onclick="setElecPrice(0.6)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">平电 0.60</button>
+                  <button type="button" onclick="setElecPrice(0.9)" class="px-3 py-1.5 rounded-xl text-xs bg-gray-800 border border-gray-700 text-gray-300 hover:border-emerald-500 transition-colors">峰电 0.90</button>
+                </div>
+                <div class="text-xs text-gray-400">合计电价：<span id="priceSum" class="font-bold text-emerald-400">0.6898</span> 元/度（定时段、分地区浮动，示例价请按当地修改）</div>
+              </div>
+              <p class="text-xs text-gray-400 leading-relaxed">
+                充电损耗：充电桩计量电量比电池实际充入多出的比例（损耗 8% 表示充入 1 度需从桩端取 1 ÷ 0.92 ≈ 1.09 度）。<br>
+                常见参考值：公共快充 5%–10%、家用交流桩 5%–10%、随车充/普通插座 12%–20%；功率越低、充电越慢，损耗越高。
+              </p>
+            </div>
+
+            <!-- 满减优惠券 -->
+            <div class="bg-gray-800 rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-sm text-gray-400 font-medium">
+                  <i class="fas fa-ticket-alt text-emerald-400"></i> 满减优惠券
+                </div>
+                <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
+                  <input id="couponOn" type="checkbox" onchange="onCouponToggle()" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                  <span>使用优惠券</span>
+                </label>
+              </div>
+
+              <label class="flex items-center gap-2 text-sm cursor-pointer select-none bg-gray-900 rounded-xl px-4 py-3 border border-gray-700">
+                <input id="quick1615" type="checkbox" onchange="onQuickCoupon()" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                <span>快速勾选：满 16 减 15</span>
+              </label>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="text-xs text-gray-400 block mb-1">满 (元)</label>
+                  <input id="couponThreshold" type="number" step="0.01" min="0" value="16" inputmode="decimal" oninput="onCouponInput()"
+                         class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-lg focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                  <label class="text-xs text-gray-400 block mb-1">减 (元)</label>
+                  <input id="couponCut" type="number" step="0.01" min="0" value="15" inputmode="decimal" oninput="onCouponInput()"
+                         class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-lg focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                  <label class="text-xs text-gray-400 block mb-1">可用张数</label>
+                  <input id="couponCount" type="number" step="1" min="1" value="1" inputmode="numeric" oninput="calc()"
+                         class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-lg focus:outline-none focus:border-emerald-500">
+                </div>
+              </div>
+              <div class="text-xs text-gray-400">默认不使用优惠券；每单限用一张，金额达到门槛才会抵扣；有多张券时自动按「可拆单」的最优方案计算。</div>
+            </div>
+
+            <!-- 百公里电耗 -->
+            <div>
+              <label class="text-sm text-gray-400 block mb-2">百公里电耗 (kWh/100km)</label>
+              <input id="consumption" type="number" step="0.1" min="0" value="13" inputmode="decimal" oninput="calc()"
+                     class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-6 py-4 text-xl focus:outline-none focus:border-emerald-500">
+              <p class="text-xs text-gray-400 mt-2">参考值，可按实际驾驶习惯调整（电耗越低，百公里费用与每公里费用越低）。</p>
+            </div>
+
+            <!-- 取整计费 -->
+            <label class="flex items-start gap-2 text-sm cursor-pointer select-none">
+              <input id="roundTenth" type="checkbox" onchange="calc()" class="w-4 h-4 mt-1 accent-emerald-500 cursor-pointer">
+              <span>按桩端 0.1 度进位计费<span class="block text-xs text-gray-400 mt-0.5">部分充电桩按 0.1 度向上取整计费，开启后金额按取整后的度数计算。</span></span>
+            </label>
+
+            <!-- 操作按钮 -->
+            <div class="space-y-3">
+              <div class="flex gap-3">
+                <button type="button" onclick="saveHistory()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-medium flex items-center justify-center gap-2">
+                  <i class="fas fa-save"></i> 保存记录
+                </button>
+                <button type="button" onclick="copyShareLink()" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 py-4 rounded-2xl font-medium flex items-center justify-center gap-2">
+                  <i class="fas fa-link"></i> 分享链接
+                </button>
+              </div>
+              <div class="flex gap-3 items-center">
+                <div class="flex bg-gray-800 rounded-2xl p-1 border border-gray-700 shrink-0">
+                  <button type="button" data-format="json" onclick="setExportFormat('json')" class="fmt-btn px-4 py-2 rounded-xl text-sm font-medium transition-colors">JSON</button>
+                  <button type="button" data-format="csv" onclick="setExportFormat('csv')" class="fmt-btn px-4 py-2 rounded-xl text-sm font-medium transition-colors">CSV</button>
+                </div>
+                <button type="button" onclick="exportData()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-medium flex items-center justify-center gap-2">
+                  <i class="fas fa-download"></i> <span id="exportBtnText">导出 JSON</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结果面板 -->
+      <div class="lg:col-span-7">
+        <div id="resultPanel" class="hidden bg-gray-900 rounded-3xl p-6 md:p-10 card">
+          <!-- 参数异常提示 -->
+          <div id="warnBox" class="hidden bg-red-900/40 border border-red-500 text-red-300 rounded-2xl p-5 flex items-start gap-3">
+            <i class="fas fa-triangle-exclamation mt-1"></i>
+            <div class="space-y-1">
+              <div class="font-bold">请检查输入参数</div>
+              <div id="warnText" class="text-sm"></div>
+            </div>
+          </div>
+          <!-- 参数未填完提示 -->
+          <div id="hintBox" class="hidden bg-amber-900/30 border border-amber-500 text-amber-300 rounded-2xl p-5 flex items-start gap-3">
+            <i class="fas fa-circle-info mt-1"></i>
+            <div class="space-y-1">
+              <div class="font-bold">参数未填完整</div>
+              <div id="hintText" class="text-sm"></div>
+            </div>
+          </div>
+
+          <div id="resultBody" class="space-y-12">
+            <!-- 1 核心条件 -->
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 bg-emerald-500 text-white rounded-2xl flex items-center justify-center font-bold">1</span>
+                <h3 class="text-2xl font-bold">核心条件</h3>
+              </div>
+              <div id="summary" class="bg-gray-800 rounded-2xl p-6 grid grid-cols-2 md:grid-cols-3 gap-6 text-center"></div>
+            </div>
+
+            <!-- 2 实际充电度数 -->
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 bg-emerald-500 text-white rounded-2xl flex items-center justify-center font-bold">2</span>
+                <h3 class="text-2xl font-bold">实际充电度数</h3>
+              </div>
+              <div class="bg-gray-800 rounded-2xl p-8">
+                <div class="grid grid-cols-2 gap-8 text-center">
+                  <div>
+                    <div class="text-gray-400 text-sm">电池增加电量</div>
+                    <div id="addedKWh" class="text-3xl font-bold mt-1"></div>
+                    <div id="addedFormula" class="text-xs text-gray-400 mt-2"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">充电损耗电量</div>
+                    <div id="lossKWh" class="text-3xl font-bold mt-1"></div>
+                    <div id="lossFormula" class="text-xs text-gray-400 mt-2"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">实际充电度数（桩端计量）</div>
+                    <div id="chargedKWh" class="text-3xl font-bold mt-1 text-emerald-400"></div>
+                    <div id="chargedFormula" class="text-xs text-gray-400 mt-2"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">本次增加续航</div>
+                    <div id="addedRange" class="text-3xl font-bold mt-1"></div>
+                    <div id="addedRangeFormula" class="text-xs text-gray-400 mt-2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 费用与电单价 -->
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 bg-emerald-500 text-white rounded-2xl flex items-center justify-center font-bold">3</span>
+                <h3 class="text-2xl font-bold">费用与电单价</h3>
+              </div>
+              <div class="bg-emerald-900/30 border border-emerald-500 rounded-2xl p-8">
+                <div class="flex flex-wrap items-end justify-between gap-6">
+                  <div>
+                    <div class="text-gray-400 text-sm mb-1">算上优惠券的金额（实付）</div>
+                    <div id="netCost" class="text-5xl font-bold text-emerald-400 whitespace-nowrap"></div>
+                  </div>
+                  <div class="md:text-right">
+                    <div class="text-gray-400 text-sm mb-1">充电所需金额（用券前）</div>
+                    <div id="grossCost" class="text-3xl font-bold"></div>
+                    <div id="couponTag" class="text-sm mt-1"></div>
+                  </div>
+                </div>
+
+                <div class="mt-8 pt-8 border-t border-emerald-500/40 grid grid-cols-2 md:grid-cols-3 gap-8 text-center">
+                  <div>
+                    <div class="text-gray-400 text-sm">优惠券抵扣</div>
+                    <div id="couponOff" class="text-2xl font-bold mt-1 whitespace-nowrap"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">算上优惠券的电单价</div>
+                    <div id="netPerKWh" class="text-2xl font-bold mt-1 text-emerald-400 whitespace-nowrap"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">百公里费用</div>
+                    <div id="costPer100" class="text-2xl font-bold mt-1 whitespace-nowrap"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">算上优惠券的百公里费用</div>
+                    <div id="netCostPer100" class="text-2xl font-bold mt-1 text-emerald-400 whitespace-nowrap"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">每公里费用</div>
+                    <div id="costPerKm" class="text-2xl font-bold mt-1 whitespace-nowrap"></div>
+                  </div>
+                  <div>
+                    <div class="text-gray-400 text-sm">算上优惠券的每公里费用</div>
+                    <div id="netCostPerKm" class="text-2xl font-bold mt-1 text-emerald-400 whitespace-nowrap"></div>
+                  </div>
+                </div>
+              </div>
+              <p class="mt-4 text-xs text-gray-400 leading-relaxed">
+                口径说明：券后电单价 = 券后实付金额 ÷ 计费度数；百公里费用 = 百公里电耗 × 每度电池电量成本（充电金额 ÷ 电池增加电量，已含充电损耗）；每公里费用 = 百公里费用 ÷ 100。<span id="roundNote"></span>
+              </p>
+            </div>
+
+            <!-- 4 用券前后对比 -->
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 bg-emerald-500 text-white rounded-2xl flex items-center justify-center font-bold">4</span>
+                <h3 class="text-2xl font-bold">用券前后对比</h3>
+              </div>
+              <div id="compareWrap" class="overflow-x-auto">
+                <table id="compareTable" class="w-full text-left text-sm md:text-base"></table>
+              </div>
+              <div id="compareEmpty" class="hidden bg-gray-800 rounded-2xl p-6 text-sm text-gray-400"></div>
+            </div>
+
+            <!-- 5 优惠券与充电建议 -->
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 bg-emerald-500 text-white rounded-2xl flex items-center justify-center font-bold">5</span>
+                <h3 class="text-2xl font-bold">优惠券与充电建议</h3>
+              </div>
+              <div id="advice" class="bg-gray-800 rounded-2xl p-8 space-y-5 text-base md:text-lg"></div>
+            </div>
+          </div>
+
+          <!-- 图表 -->
+          <div id="chartRow" class="grid md:grid-cols-2 gap-8 mt-12">
+            <div class="bg-gray-800 rounded-3xl p-6">
+              <div class="text-sm text-gray-400 mb-3 text-center">实付金额随充到电量变化（元）</div>
+              <div class="relative h-64"><canvas id="trendChart"></canvas></div>
+            </div>
+            <div class="bg-gray-800 rounded-3xl p-6">
+              <div class="text-sm text-gray-400 mb-3 text-center">本次充电金额去向（元）</div>
+              <div class="relative h-64"><canvas id="donutChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 充电记录 -->
+        <div class="mt-8 bg-gray-900 rounded-3xl p-6 md:p-8">
+          <div class="flex items-center justify-between mb-5">
+            <h4 class="flex items-center gap-2 text-lg font-bold">
+              <i class="fas fa-clock-rotate-left text-emerald-400"></i> 充电记录
+              <span id="historyCount" class="text-xs font-normal text-gray-400"></span>
+            </h4>
+            <button type="button" onclick="clearHistory()" class="text-xs px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400">清空记录</button>
+          </div>
+          <div id="historyList" class="space-y-3"></div>
+        </div>
+
+        <!-- 行业提示 -->
+        <div class="mt-8 bg-gray-900 rounded-3xl p-8 text-sm">
+          <h4 class="flex items-center gap-2 text-emerald-400 mb-6"><i class="fas fa-lightbulb"></i> 拼好电专家提示</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-gray-400">
+            <div>✅ 实际充电度数 = 电池增加电量 ÷ (1 − 损耗率)</div>
+            <div>✅ 优惠券每单限用一张，多张券会自动按可拆单的最优方案计算</div>
+            <div>✅ 券后电单价 = 券后实付金额 ÷ 计费度数</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 移动端底部实时摘要 -->
+  <div id="mobileBar" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-gray-900 border-t border-gray-700 px-5 py-3 flex items-center justify-between gap-4">
+    <div>
+      <div class="text-[11px] text-gray-400">券后实付</div>
+      <div id="mobileNet" class="text-2xl font-bold text-emerald-400 whitespace-nowrap">—</div>
+    </div>
+    <div class="text-right text-xs text-gray-400 leading-5">
+      <div>券后电单价 <span id="mobilePerKWh" class="font-medium text-gray-100">—</span></div>
+      <div>券后百公里 <span id="mobilePer100" class="font-medium text-gray-100">—</span></div>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-28 lg:bottom-8 z-50 bg-gray-800 border border-gray-700 text-sm px-5 py-3 rounded-2xl shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    // Tailwind 初始化
+    tailwind.config = { content: ["*"], theme: { extend: {} } }
+    if (window.Chart) { Chart.defaults.font.family = "'Noto Sans SC', system-ui, sans-serif"; }
+
+    const $ = id => document.getElementById(id);
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const money = n => n.toFixed(2);
+    const unit = n => n.toFixed(4);
+    const trimNum = n => (isFinite(n) ? String(Number(n.toFixed(4))) : '0');
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ---------- 默认值 ----------
+    const DEFAULTS = {
+      preset: 'su7', battery: '73', socFrom: '20', socTo: '100', loss: '8',
+      priceMode: 'combined', price: '0.6898', elecPrice: '0.2898', serviceFee: '0.4',
+      couponOn: false, threshold: '16', cut: '15', count: '1',
+      consumption: '13', roundTenth: false
+    };
+
+    // 常用配置：新一代小米 SU7 标准版电池容量（官方参数配置表）
+    const PRESETS = {
+      su7:    { name: '新一代 SU7 标准版', battery: 73 },
+      custom: { name: '自定义',            battery: null }
+    };
+    let currentPreset = 'su7';
+    let priceMode = 'combined';
+    let exportFormat = 'json';
+    let lastResult = null;
+    let customPresets = [];
+    let historyRecords = [];
+    let chartTrend = null, chartDonut = null;
+
+    // ---------- 工具：本地存储 ----------
+    function lsGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    }
+    function lsSet(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    // ---------- 轻提示 ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // ---------- 常用配置 ----------
+    function getPresetDef(key) {
+      if (PRESETS[key]) return PRESETS[key];
+      const cp = customPresets.find(p => 'my:' + p.id === key);
+      return cp ? { name: cp.name, battery: cp.battery } : null;
+    }
+    function getPresetLabel() {
+      if (currentPreset === 'custom') return '自定义';
+      const def = getPresetDef(currentPreset);
+      return def ? def.name : '自定义';
+    }
+    function matchPresetByBattery(v) {
+      if (Math.abs(PRESETS.su7.battery - v) < 1e-9) return 'su7';
+      const cp = customPresets.find(p => Math.abs(p.battery - v) < 1e-9);
+      return cp ? 'my:' + cp.id : 'custom';
+    }
+    function resolvePresetKey(pref, batteryVal) {
+      if (pref && pref !== 'custom') {
+        const def = getPresetDef(pref);
+        if (def && (def.battery === null || Math.abs(def.battery - batteryVal) < 1e-9)) return pref;
+      }
+      if (!isNaN(batteryVal)) return matchPresetByBattery(batteryVal);
+      return 'custom';
+    }
+    function renderPresets() {
+      const items = [
+        { key: 'su7', name: '新一代 SU7 标准版', sub: '73 kWh · 磷酸铁锂' },
+        { key: 'custom', name: '自定义', sub: '手动输入电池度数' }
+      ];
+      customPresets.forEach(p => items.push({
+        key: 'my:' + p.id, name: p.name, sub: trimNum(p.battery) + ' kWh · 我的车型', removable: true, id: p.id
+      }));
+      $('presetGroup').innerHTML = items.map(it => {
+        const btn = `<button type="button" data-preset="${esc(it.key)}" onclick="applyPreset('${esc(it.key)}')" class="preset-btn w-full text-left rounded-xl px-4 py-3 border border-gray-700 bg-gray-900 text-gray-300 hover:border-emerald-500 transition-colors">
+            <span class="block text-sm font-bold break-all">${esc(it.name)}</span>
+            <span class="block text-xs opacity-70 mt-0.5">${esc(it.sub)}</span>
+          </button>`;
+        if (!it.removable) return btn;
+        return `<div class="relative">${btn}
+            <button type="button" onclick="removeCustomPreset('${esc(it.id)}')" title="删除该配置"
+              class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-gray-700 hover:bg-red-600 text-gray-300 hover:text-white flex items-center justify-center text-[10px]">
+              <i class="fas fa-xmark"></i>
+            </button>
+          </div>`;
+      }).join('');
+      updatePresetUI();
+    }
+    function updatePresetUI() {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === currentPreset;
+        btn.classList.toggle('border-emerald-500', active);
+        btn.classList.toggle('bg-emerald-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-gray-700', !active);
+        btn.classList.toggle('bg-gray-900', !active);
+        btn.classList.toggle('text-gray-300', !active);
+        btn.classList.toggle('hover:border-emerald-500', !active);
+      });
+    }
+    function applyPreset(key) {
+      const def = getPresetDef(key);
+      if (!def) return;
+      currentPreset = key;
+      if (def.battery !== null) $('battery').value = def.battery;
+      updatePresetUI();
+      calc();
+    }
+    function onBatteryInput() {
+      const raw = $('battery').value.trim();
+      const v = parseFloat(raw);
+      currentPreset = (raw !== '' && !isNaN(v)) ? matchPresetByBattery(v) : 'custom';
+      updatePresetUI();
+      calc();
+    }
+    function saveMyPreset() {
+      const battery = parseFloat($('battery').value);
+      if (!(battery > 0)) { showToast('请先填写有效的电池总度数'); return; }
+      if (customPresets.length >= 6) { showToast('最多保存 6 个自定义车型'); return; }
+      const rawName = ($('myPresetName').value || '').trim();
+      const name = (rawName || ('我的车型 ' + trimNum(battery) + ' kWh')).slice(0, 20);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      customPresets.push({ id, name, battery });
+      lsSet('xmCustomPresets', customPresets);
+      currentPreset = 'my:' + id;
+      $('myPresetName').value = '';
+      renderPresets();
+      calc();
+      showToast('已保存为「' + name + '」');
+    }
+    function removeCustomPreset(id) {
+      customPresets = customPresets.filter(p => p.id !== id);
+      lsSet('xmCustomPresets', customPresets);
+      if (currentPreset === 'my:' + id) currentPreset = 'custom';
+      renderPresets();
+      calc();
+      showToast('已删除该自定义配置');
+    }
+
+    // ---------- 损耗快捷 ----------
+    function setLoss(v) {
+      $('loss').value = v;
+      calc();
+    }
+
+    // ---------- 电价模式 ----------
+    function setPriceMode(mode) {
+      priceMode = mode === 'split' ? 'split' : 'combined';
+      updatePriceModeUI();
+      calc();
+    }
+    function updatePriceModeUI() {
+      const combined = priceMode === 'combined';
+      $('priceCombinedBox').classList.toggle('hidden', !combined);
+      $('priceSplitBox').classList.toggle('hidden', combined);
+      document.querySelectorAll('[data-pricemode]').forEach(btn => {
+        const active = btn.dataset.pricemode === priceMode;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-gray-400', !active);
+      });
+      updatePriceSum();
+    }
+    function updatePriceSum() {
+      const e = parseFloat($('elecPrice').value);
+      const s = parseFloat($('serviceFee').value);
+      $('priceSum').textContent = (!isNaN(e) && !isNaN(s)) ? trimNum(e + s) : '—';
+    }
+    function onPriceInput() {
+      updatePriceSum();
+      calc();
+    }
+    function setElecPrice(v) {
+      $('elecPrice').value = v;
+      updatePriceSum();
+      calc();
+    }
+
+    // ---------- 优惠券交互 ----------
+    function setCouponFieldsEnabled(enabled) {
+      ['couponThreshold', 'couponCut', 'couponCount'].forEach(id => {
+        $(id).disabled = !enabled;
+        $(id).classList.toggle('opacity-50', !enabled);
+        $(id).classList.toggle('cursor-not-allowed', !enabled);
+      });
+    }
+    function onCouponToggle() {
+      const on = $('couponOn').checked;
+      if (!on) {
+        $('quick1615').checked = false;
+      } else {
+        const t = parseFloat($('couponThreshold').value);
+        const c = parseFloat($('couponCut').value);
+        $('quick1615').checked = Math.abs(t - 16) < 1e-9 && Math.abs(c - 15) < 1e-9;
+      }
+      setCouponFieldsEnabled(on);
+      calc();
+    }
+    function onQuickCoupon() {
+      const on = $('quick1615').checked;
+      $('couponOn').checked = on;
+      if (on) {
+        $('couponThreshold').value = 16;
+        $('couponCut').value = 15;
+      }
+      setCouponFieldsEnabled(on);
+      calc();
+    }
+    function onCouponInput() {
+      const t = parseFloat($('couponThreshold').value);
+      const c = parseFloat($('couponCut').value);
+      $('quick1615').checked = Math.abs(t - 16) < 1e-9 && Math.abs(c - 15) < 1e-9;
+      calc();
+    }
+
+    // ---------- 电量滑块 ----------
+    function syncRanges() {
+      const f = parseFloat($('socFrom').value);
+      if (!isNaN(f)) $('socFromRange').value = clamp(f, 0, 100);
+      const t = parseFloat($('socTo').value);
+      if (!isNaN(t)) $('socToRange').value = clamp(t, 0, 100);
+    }
+
+    // ---------- 图表 ----------
+    function destroyCharts() {
+      if (chartTrend) { chartTrend.destroy(); chartTrend = null; }
+      if (chartDonut) { chartDonut.destroy(); chartDonut = null; }
+    }
+
+    // ---------- 表单读取 / 回填 ----------
+    function readForm() {
+      return {
+        preset: currentPreset,
+        battery: $('battery').value,
+        socFrom: $('socFrom').value,
+        socTo: $('socTo').value,
+        loss: $('loss').value,
+        priceMode: priceMode,
+        price: $('price').value,
+        elecPrice: $('elecPrice').value,
+        serviceFee: $('serviceFee').value,
+        couponOn: $('couponOn').checked,
+        threshold: $('couponThreshold').value,
+        cut: $('couponCut').value,
+        count: $('couponCount').value,
+        consumption: $('consumption').value,
+        roundTenth: $('roundTenth').checked
+      };
+    }
+    function saveState() {
+      lsSet('xmState', readForm());
+    }
+    function applyForm(s) {
+      const g = k => (s[k] === undefined || s[k] === null) ? DEFAULTS[k] : s[k];
+      $('battery').value = g('battery');
+      $('socFrom').value = g('socFrom');
+      $('socTo').value = g('socTo');
+      $('loss').value = g('loss');
+      $('price').value = g('price');
+      $('elecPrice').value = g('elecPrice');
+      $('serviceFee').value = g('serviceFee');
+      $('couponOn').checked = !!g('couponOn');
+      $('couponThreshold').value = g('threshold');
+      $('couponCut').value = g('cut');
+      $('couponCount').value = g('count');
+      $('consumption').value = g('consumption');
+      $('roundTenth').checked = !!g('roundTenth');
+      priceMode = g('priceMode') === 'split' ? 'split' : 'combined';
+
+      const t = parseFloat($('couponThreshold').value);
+      const c = parseFloat($('couponCut').value);
+      $('quick1615').checked = $('couponOn').checked && Math.abs(t - 16) < 1e-9 && Math.abs(c - 15) < 1e-9;
+      setCouponFieldsEnabled($('couponOn').checked);
+
+      const batteryVal = parseFloat($('battery').value);
+      currentPreset = resolvePresetKey(g('preset'), batteryVal);
+
+      document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+      updatePriceModeUI();
+      updatePresetUI();
+      syncRanges();
+    }
+
+    // ---------- 分享链接 ----------
+    function encodeShare() {
+      const json = JSON.stringify(readForm());
+      const b64 = btoa(unescape(encodeURIComponent(json)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return location.href.split('#')[0].split('?')[0] + '?c=' + b64;
+    }
+    function decodeShare(str) {
+      try {
+        const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(escape(atob(b64)));
+        const obj = JSON.parse(json);
+        return (obj && typeof obj === 'object') ? obj : null;
+      } catch (e) { return null; }
+    }
+    function copyShareLink() {
+      const url = encodeShare();
+      const done = () => showToast('分享链接已复制，可在手机浏览器打开');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (ok) done(); else window.prompt('复制下面的链接：', url);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    // ---------- 提示状态 ----------
+    function updateMobileBar(data) {
+      if (!data) {
+        $('mobileNet').textContent = '—';
+        $('mobilePerKWh').textContent = '—';
+        $('mobilePer100').textContent = '—';
+        return;
+      }
+      $('mobileNet').textContent = money(data.netCost) + ' 元';
+      $('mobilePerKWh').textContent = unit(data.netPerKWh) + ' 元/度';
+      $('mobilePer100').textContent = money(data.netCostPer100) + ' 元';
+    }
+    function showNotice(mode, text) {
+      const warn = $('warnBox'), hint = $('hintBox');
+      if (mode === 'none') {
+        warn.classList.add('hidden');
+        hint.classList.add('hidden');
+        $('resultBody').classList.remove('hidden');
+        $('chartRow').classList.remove('hidden');
+        return;
+      }
+      $('resultBody').classList.add('hidden');
+      $('chartRow').classList.add('hidden');
+      if (mode === 'error') {
+        hint.classList.add('hidden');
+        warn.classList.remove('hidden');
+        const list = Array.isArray(text) ? text : [text];
+        $('warnText').innerHTML = list.map(e => `<div>· ${esc(e)}</div>`).join('');
+      } else {
+        warn.classList.add('hidden');
+        hint.classList.remove('hidden');
+        $('hintText').textContent = text;
+      }
+      lastResult = null;
+      destroyCharts();
+      updateMobileBar(null);
+    }
+
+    // ---------- 核心计算 ----------
+    function calc() {
+      syncRanges();
+      updatePriceSum();
+
+      const raw = {
+        battery: $('battery').value.trim(),
+        socFrom: $('socFrom').value.trim(),
+        socTo: $('socTo').value.trim(),
+        loss: $('loss').value.trim(),
+        consumption: $('consumption').value.trim(),
+        threshold: $('couponThreshold').value.trim(),
+        cut: $('couponCut').value.trim(),
+        count: $('couponCount').value.trim(),
+        price: $('price').value.trim(),
+        elecPrice: $('elecPrice').value.trim(),
+        serviceFee: $('serviceFee').value.trim()
+      };
+      const couponOn = $('couponOn').checked;
+      const roundTenth = $('roundTenth').checked;
+      const isSplit = priceMode === 'split';
+
+      $('resultPanel').classList.remove('hidden');
+      saveState();
+
+      // 1) 空值检查（不立即标红，只给出中性提示）
+      const missing = [];
+      const need = (val, label) => { if (val === '') missing.push(label); };
+      need(raw.battery, '电池总度数');
+      need(raw.socFrom, '当前电量');
+      need(raw.socTo, '充到电量');
+      need(raw.loss, '充电损耗');
+      if (isSplit) { need(raw.elecPrice, '电费'); need(raw.serviceFee, '服务费'); }
+      else need(raw.price, '电价');
+      if (couponOn) { need(raw.threshold, '优惠券满额'); need(raw.cut, '优惠券减免'); need(raw.count, '可用券张数'); }
+      need(raw.consumption, '百公里电耗');
+      if (missing.length) {
+        showNotice('missing', '请补全以下参数后查看结果：' + missing.join('、'));
+        return;
+      }
+
+      const battery = parseFloat(raw.battery);
+      const socFrom = parseFloat(raw.socFrom);
+      const socTo = parseFloat(raw.socTo);
+      const lossPct = parseFloat(raw.loss);
+      const consumption = parseFloat(raw.consumption);
+      const threshold = couponOn ? parseFloat(raw.threshold) : 0;
+      const cut = couponOn ? parseFloat(raw.cut) : 0;
+      const countNum = couponOn ? parseFloat(raw.count) : 1;
+      const elecP = isSplit ? parseFloat(raw.elecPrice) : 0;
+      const serviceP = isSplit ? parseFloat(raw.serviceFee) : 0;
+      const price = isSplit ? (elecP + serviceP) : parseFloat(raw.price);
+
+      // 2) 数值合法性检查
+      const errors = [];
+      if (!(battery > 0)) errors.push('电池总度数需大于 0');
+      if (socFrom < 0 || socFrom > 100) errors.push('当前电量需在 0% ~ 100% 之间');
+      if (socTo < 0 || socTo > 100) errors.push('充到电量需在 0% ~ 100% 之间');
+      if (socFrom >= 0 && socFrom <= 100 && socTo >= 0 && socTo <= 100 && socTo <= socFrom) errors.push('充到电量需大于当前电量');
+      if (lossPct < 0 || lossPct >= 100) errors.push('充电损耗需在 0% ~ 99.9% 之间');
+      if (isSplit) {
+        if (elecP < 0 || serviceP < 0) errors.push('电费和服务费不能为负数');
+      } else if (price < 0) {
+        errors.push('电价不能为负数');
+      }
+      if (couponOn) {
+        if (!(threshold > 0)) errors.push('优惠券满额需大于 0');
+        if (!(cut > 0)) errors.push('优惠券减免金额需大于 0');
+        if (threshold > 0 && cut > threshold + 1e-9) errors.push('优惠券减免金额不能大于满额');
+        if (!(countNum >= 1) || Math.abs(countNum - Math.round(countNum)) > 1e-9) errors.push('可用券张数需为大于 0 的整数');
+      }
+      if (consumption < 0) errors.push('百公里电耗不能为负数');
+      if (errors.length) {
+        showNotice('error', errors);
+        return;
+      }
+      showNotice('none');
+
+      // ---------- 计算 ----------
+      const deltaPct = socTo - socFrom;
+      const addedKWh = battery * deltaPct / 100;              // 电池实际充入度数
+      const lossRate = lossPct / 100;
+      const chargedKWh = addedKWh / (1 - lossRate);           // 桩端计量度数
+      const lossKWh = chargedKWh - addedKWh;                  // 损耗掉的度数
+      const billedKWh = roundTenth ? Math.ceil(chargedKWh * 10 - 1e-9) / 10 : chargedKWh;
+
+      const grossCost = billedKWh * price;                    // 充电所需金额（用券前）
+      const couponValid = couponOn && threshold > 0 && cut > 0;
+      let usedCoupons = 0;
+      if (couponValid && grossCost + 1e-9 >= threshold) {
+        usedCoupons = Math.min(Math.round(countNum), Math.floor((grossCost + 1e-9) / threshold));
+      }
+      const discount = Math.min(usedCoupons * cut, grossCost);
+      const netCost = grossCost - discount;                   // 算上优惠券的金额
+      const eligible = usedCoupons > 0;
+      const maxByAmount = couponValid ? Math.floor((grossCost + 1e-9) / threshold) : 0;
+
+      const perKWhRaw = price;                                // 用券前电单价（按计费度数）
+      const netPerKWh = billedKWh > 0 ? netCost / billedKWh : 0;
+      const costPer100 = addedKWh > 0 ? consumption * grossCost / addedKWh : 0;
+      const netCostPer100 = addedKWh > 0 ? consumption * netCost / addedKWh : 0;
+      const costPerKmRaw = costPer100 / 100;
+      const netCostPerKm = netCostPer100 / 100;
+      const addedRange = consumption > 0 ? addedKWh / consumption * 100 : null;
+
+      const couponText = couponValid ? `满 ${trimNum(threshold)} 减 ${trimNum(cut)}` : '未使用';
+      const couponCountInt = Math.round(countNum);
+      const couponSummary = couponValid ? `${couponText} × ${couponCountInt} 张` : '未使用';
+      const presetLabel = getPresetLabel();
+
+      lastResult = {
+        addedKWh: +addedKWh.toFixed(4),
+        lossKWh: +lossKWh.toFixed(4),
+        chargedKWh: +chargedKWh.toFixed(4),
+        billedKWh: +billedKWh.toFixed(4),
+        addedRangeKm: addedRange === null ? null : +addedRange.toFixed(1),
+        grossCost: +grossCost.toFixed(4),
+        usedCoupons,
+        discount: +discount.toFixed(4),
+        netCost: +netCost.toFixed(4),
+        netPerKWh: +netPerKWh.toFixed(4),
+        costPer100: +costPer100.toFixed(4),
+        netCostPer100: +netCostPer100.toFixed(4),
+        costPerKm: +costPerKmRaw.toFixed(4),
+        netCostPerKm: +netCostPerKm.toFixed(4)
+      };
+
+      // ---------- 1 核心条件 ----------
+      const priceSub = isSplit ? `电费 ${trimNum(elecP)} + 服务费 ${trimNum(serviceP)}` : '电费 + 服务费合计';
+      const couponSub = !couponValid ? '未启用' : (eligible ? `已用 ${usedCoupons} 张` : '未达门槛');
+      $('summary').innerHTML = `
+        <div>
+          <div class="text-gray-400 text-xs">电池总度数</div>
+          <div class="text-2xl font-bold mt-1">${trimNum(battery)} kWh</div>
+          <div class="text-xs text-gray-400 mt-1">${esc(presetLabel)}</div>
+        </div>
+        <div>
+          <div class="text-gray-400 text-xs">电量区间</div>
+          <div class="text-2xl font-bold mt-1">${trimNum(socFrom)}% → ${trimNum(socTo)}%</div>
+          <div class="text-xs text-gray-400 mt-1">充电损耗 ${trimNum(lossPct)}%</div>
+        </div>
+        <div>
+          <div class="text-gray-400 text-xs">电价</div>
+          <div class="text-2xl font-bold mt-1">${trimNum(price)} 元/度</div>
+          <div class="text-xs text-gray-400 mt-1">${priceSub}</div>
+        </div>
+        <div>
+          <div class="text-gray-400 text-xs">优惠券</div>
+          <div class="text-2xl font-bold mt-1">${esc(couponSummary)}</div>
+          <div class="text-xs text-gray-400 mt-1">${couponSub}</div>
+        </div>
+        <div>
+          <div class="text-gray-400 text-xs">百公里电耗</div>
+          <div class="text-2xl font-bold mt-1">${trimNum(consumption)} kWh</div>
+          <div class="text-xs text-gray-400 mt-1">${roundTenth ? '按 0.1 度进位计费' : '按实际度数计费'}</div>
+        </div>
+        <div>
+          <div class="text-gray-400 text-xs">本次增加续航</div>
+          <div class="text-2xl font-bold mt-1">${addedRange === null ? '—' : Math.round(addedRange) + ' km'}</div>
+          <div class="text-xs text-gray-400 mt-1">按百公里电耗估算</div>
+        </div>
+      `;
+
+      // ---------- 2 实际充电度数 ----------
+      $('addedKWh').textContent = addedKWh.toFixed(2) + ' kWh';
+      $('addedFormula').textContent = `${trimNum(battery)} × (${trimNum(socTo)}% − ${trimNum(socFrom)}%)`;
+      $('lossKWh').textContent = lossKWh.toFixed(2) + ' kWh';
+      $('lossFormula').textContent = `损耗率 ${trimNum(lossPct)}%`;
+      $('chargedKWh').textContent = chargedKWh.toFixed(2) + ' kWh';
+      $('chargedFormula').innerHTML = `${addedKWh.toFixed(2)} ÷ (1 − ${trimNum(lossPct)}%)` +
+        (roundTenth && Math.abs(billedKWh - chargedKWh) > 1e-9
+          ? `<br><span class="text-amber-300">计费度数 ${billedKWh.toFixed(2)} kWh（0.1 度进位）</span>`
+          : '');
+      $('addedRange').textContent = addedRange === null ? '—' : Math.round(addedRange) + ' km';
+      $('addedRangeFormula').textContent = addedRange === null ? '百公里电耗为 0，无法估算' : `${addedKWh.toFixed(2)} ÷ ${trimNum(consumption)} × 100`;
+
+      // ---------- 3 费用与电单价 ----------
+      $('netCost').textContent = money(netCost) + ' 元';
+      $('grossCost').textContent = money(grossCost) + ' 元';
+      const couponTag = $('couponTag');
+      if (!couponValid) {
+        couponTag.className = 'text-sm mt-1 text-gray-400';
+        couponTag.textContent = '未使用优惠券';
+      } else if (eligible) {
+        couponTag.className = 'text-sm mt-1 text-emerald-400';
+        couponTag.textContent = `已使用「${couponText}」${usedCoupons > 1 ? ` × ${usedCoupons} 张` : ''}`;
+      } else {
+        couponTag.className = 'text-sm mt-1 text-red-400';
+        couponTag.textContent = `未达「${couponText}」门槛，本次未抵扣`;
+      }
+      $('couponOff').textContent = discount > 0 ? `− ${money(discount)} 元` : '0.00 元';
+      $('netPerKWh').textContent = unit(netPerKWh) + ' 元/度';
+      $('costPer100').textContent = money(costPer100) + ' 元';
+      $('netCostPer100').textContent = money(netCostPer100) + ' 元';
+      $('costPerKm').textContent = costPerKmRaw.toFixed(3) + ' 元';
+      $('netCostPerKm').textContent = netCostPerKm.toFixed(3) + ' 元';
+      $('roundNote').textContent = roundTenth
+        ? `已开启 0.1 度进位计费：实际 ${chargedKWh.toFixed(2)} 度，计费 ${billedKWh.toFixed(2)} 度。`
+        : '';
+
+      // ---------- 4 对比表 ----------
+      if (discount > 0) {
+        $('compareWrap').classList.remove('hidden');
+        $('compareEmpty').classList.add('hidden');
+        const saveTotal = grossCost - netCost;
+        const savePerKWh = perKWhRaw - netPerKWh;
+        const savePer100 = costPer100 - netCostPer100;
+        const savePerKm = costPerKmRaw - netCostPerKm;
+        const couponCol = usedCoupons > 1 ? `使用 ${usedCoupons} 张券（拆 ${usedCoupons} 单）` : '使用优惠券';
+        $('compareTable').innerHTML = `
+          <thead>
+            <tr class="border-b border-gray-700 text-gray-400">
+              <th class="py-3 px-4 text-left font-medium">指标</th>
+              <th class="py-3 px-4 text-right font-medium">不使用优惠券</th>
+              <th class="py-3 px-4 text-right font-medium">${couponCol}</th>
+              <th class="py-3 px-4 text-right font-medium">节省</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-gray-700">
+              <td class="py-4 px-4 font-medium">充电金额</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${money(grossCost)} 元</td>
+              <td class="py-4 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${money(netCost)} 元</td>
+              <td class="py-4 px-4 text-right text-emerald-400 whitespace-nowrap">${money(saveTotal)} 元</td>
+            </tr>
+            <tr class="border-b border-gray-700">
+              <td class="py-4 px-4 font-medium">电单价（按计费度数）</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${unit(perKWhRaw)} 元/度</td>
+              <td class="py-4 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${unit(netPerKWh)} 元/度</td>
+              <td class="py-4 px-4 text-right text-emerald-400 whitespace-nowrap">${unit(savePerKWh)} 元/度</td>
+            </tr>
+            <tr class="border-b border-gray-700">
+              <td class="py-4 px-4 font-medium">百公里费用</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${money(costPer100)} 元</td>
+              <td class="py-4 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${money(netCostPer100)} 元</td>
+              <td class="py-4 px-4 text-right text-emerald-400 whitespace-nowrap">${money(savePer100)} 元</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-4 font-medium">每公里费用</td>
+              <td class="py-4 px-4 text-right whitespace-nowrap">${costPerKmRaw.toFixed(3)} 元</td>
+              <td class="py-4 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${netCostPerKm.toFixed(3)} 元</td>
+              <td class="py-4 px-4 text-right text-emerald-400 whitespace-nowrap">${savePerKm.toFixed(3)} 元</td>
+            </tr>
+          </tbody>`;
+      } else {
+        $('compareWrap').classList.add('hidden');
+        $('compareEmpty').classList.remove('hidden');
+        $('compareEmpty').textContent = couponOn
+          ? '本次充电金额未达到优惠券门槛，未产生抵扣，暂无对比。'
+          : '未启用优惠券，勾选上方的「使用优惠券」或「快速勾选：满 16 减 15」后可查看用券前后对比。';
+      }
+
+      // ---------- 5 建议 ----------
+      const advice = [];
+      if (!couponValid) {
+        advice.push(`本次未使用优惠券，实付 <b>${money(netCost)} 元</b>，电单价 <b>${unit(perKWhRaw)} 元/度</b>，百公里费用 <b>${money(costPer100)} 元</b>（每公里 ${costPerKmRaw.toFixed(3)} 元）。`);
+        advice.push(`如有满减券，可勾选上方的「使用优惠券」或直接勾选「满 16 减 15」，即可看到券后金额、券后电单价与券后百公里费用。`);
+      } else if (eligible) {
+        if (usedCoupons > 1) {
+          advice.push(`本次充电所需金额 <b>${money(grossCost)} 元</b>，可拆成 <b>${usedCoupons} 单</b>结算（每单约 ${money(grossCost / usedCoupons)} 元，均达到 ${trimNum(threshold)} 元门槛），每单用 1 张「${couponText}」，共抵扣 <b>${money(discount)} 元</b>，实付 <b>${money(netCost)} 元</b>。`);
+        } else {
+          advice.push(`本次充电所需金额 <b>${money(grossCost)} 元</b>，已满足「${couponText}」，抵扣 <b>${money(discount)} 元</b>，实付 <b>${money(netCost)} 元</b>。`);
+        }
+        advice.push(`算上优惠券的电单价 <b>${unit(netPerKWh)} 元/度</b>（原价 ${trimNum(price)} 元/度），百公里费用由 <b>${money(costPer100)} 元</b> 降至 <b>${money(netCostPer100)} 元</b>（每公里 ${costPerKmRaw.toFixed(3)} → ${netCostPerKm.toFixed(3)} 元），百公里省 <b>${money(costPer100 - netCostPer100)} 元</b>。`);
+        const remain = couponCountInt - usedCoupons;
+        if (remain > 0) {
+          advice.push(`本次金额最多可使用 <b>${usedCoupons} 张</b>券，还剩 <b>${remain} 张</b>可留到下次充电使用。`);
+        } else if (usedCoupons === 1) {
+          advice.push(`优惠券每单限用一张，若需要多次充电，建议分单结算以充分利用优惠。`);
+        }
+      } else {
+        const gapMoney = threshold - grossCost;
+        advice.push(`本次充电所需金额 <b>${money(grossCost)} 元</b>，距「${couponText}」门槛还差 <b>${money(gapMoney)} 元</b>，本次暂不能用券。`);
+        if (price > 0) {
+          const extraCharged = gapMoney / price;
+          const extraBattery = extraCharged * (1 - lossRate);
+          const extraPct = battery > 0 ? extraBattery / battery * 100 : 0;
+          const overflow = socTo + extraPct > 100 + 1e-6;
+          let extraText = `按当前电价，需多充约 <b>${extraCharged.toFixed(2)} 度</b>（桩端计量，电池侧约 ${extraBattery.toFixed(2)} 度 / ${extraPct.toFixed(1)}% 电量）才能达到门槛`;
+          if (overflow) extraText += '，但已超出 100% 上限，单次充电无法凑到门槛。';
+          else if (gapMoney < cut - 1e-9) extraText += `；多花 ${money(gapMoney)} 元即可减 ${money(cut)} 元，实付反而少 <b>${money(cut - gapMoney)} 元</b>且多得电量，<b>值得凑单</b>。`;
+          else extraText += `；凑单需多花 ${money(gapMoney)} 元、仅减 ${money(cut)} 元，<b>不建议硬凑</b>。`;
+          advice.push(extraText);
+        }
+        advice.push(`本次实付 <b>${money(grossCost)} 元</b>，电单价 <b>${unit(perKWhRaw)} 元/度</b>，百公里费用 <b>${money(costPer100)} 元</b>（每公里 ${costPerKmRaw.toFixed(3)} 元）。`);
+      }
+      $('advice').innerHTML = advice.map((t, i) => `<div class="flex gap-4"><span class="font-bold text-emerald-400">${i + 1}</span><div>${t}</div></div>`).join('');
+
+      // ---------- 图表 ----------
+      const isLight = document.body.classList.contains('light');
+      const textColor = isLight ? '#475569' : '#9ca3af';
+      const gridColor = isLight ? '#e2e8f0' : '#374151';
+      const amberColor = isLight ? '#f59e0b' : '#fbbf24';
+      const netColor = '#10b981';
+
+      // 1) 折线：实付金额随充到电量变化（体现优惠券门槛阶梯）
+      const labels = [], grossArr = [], netArr = [];
+      const startPct = Math.floor(socFrom) + 1;
+      for (let p = startPct; p <= 100; p++) {
+        const added = battery * (p - socFrom) / 100;
+        const charged = added / (1 - lossRate);
+        const billed = roundTenth ? Math.ceil(charged * 10 - 1e-9) / 10 : charged;
+        const g = billed * price;
+        let k = 0;
+        if (couponValid && g + 1e-9 >= threshold) k = Math.min(couponCountInt, Math.floor((g + 1e-9) / threshold));
+        labels.push(p + '%');
+        grossArr.push(g);
+        netArr.push(g - Math.min(k * cut, g));
+      }
+      const lineDatasets = [];
+      if (couponValid) {
+        lineDatasets.push({
+          label: '用券前金额', data: grossArr, borderColor: amberColor, borderDash: [6, 4],
+          borderWidth: 2, pointRadius: 0, tension: 0.15, fill: false
+        });
+        lineDatasets.push({
+          label: '券后实付', data: netArr, borderColor: netColor, backgroundColor: 'rgba(16,185,129,0.10)',
+          borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: true
+        });
+      } else {
+        lineDatasets.push({
+          label: '充电所需金额', data: grossArr, borderColor: netColor, backgroundColor: 'rgba(16,185,129,0.10)',
+          borderWidth: 2.5, pointRadius: labels.length <= 2 ? 3 : 0, tension: 0.15, fill: true
+        });
+      }
+
+      destroyCharts();
+      chartTrend = new Chart($('trendChart'), {
+        type: 'line',
+        data: { labels, datasets: lineDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: couponValid, position: 'bottom',
+              labels: { color: textColor, boxWidth: 14, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                title: items => '充到 ' + items[0].label,
+                label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(2)} 元`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: textColor, maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 2) 环形：本次充电金额去向（实付 + 优惠券抵扣 = 用券前金额）
+      const donutLabels = discount > 0 ? ['实付金额', '优惠券抵扣'] : ['实付金额'];
+      const donutData = discount > 0 ? [netCost, discount] : [netCost];
+      const donutColors = discount > 0 ? [netColor, amberColor] : [netColor];
+      chartDonut = new Chart($('donutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: donutLabels,
+          datasets: [{
+            data: donutData,
+            backgroundColor: donutColors,
+            borderColor: isLight ? '#f1f5f9' : '#1f2937',
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, padding: 16, boxWidth: 12, font: { size: 12 } } },
+            tooltip: { callbacks: { label: c => ` ${c.label}: ${Number(c.parsed).toFixed(2)} 元` } }
+          }
+        }
+      });
+
+      updateMobileBar({ netCost, netPerKWh, netCostPer100 });
+    }
+
+    // ---------- 主题 ----------
+    function applyTheme(light) {
+      document.body.classList.toggle('light', light);
+      $('themeText').textContent = light ? '深色模式' : '浅色模式';
+      const icon = document.querySelector('#themeBtn i');
+      icon.className = light ? 'fas fa-sun' : 'fas fa-moon';
+    }
+    function toggleTheme() {
+      const light = !document.body.classList.contains('light');
+      applyTheme(light);
+      try { localStorage.setItem('xmTheme', light ? 'light' : 'dark'); } catch (e) {}
+      calc();
+    }
+
+    // ---------- 记录 ----------
+    function persistHistory() {
+      lsSet('xmRecords', historyRecords.slice(0, 10));
+    }
+    function saveHistory() {
+      if (!lastResult) {
+        showToast('参数不完整或有误，请修正后再保存');
+        return;
+      }
+      const rec = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+        presetName: getPresetLabel(),
+        state: readForm(),
+        result: {
+          chargedKWh: lastResult.chargedKWh,
+          grossCost: lastResult.grossCost,
+          usedCoupons: lastResult.usedCoupons,
+          discount: lastResult.discount,
+          netCost: lastResult.netCost,
+          netPerKWh: lastResult.netPerKWh
+        }
+      };
+      historyRecords.unshift(rec);
+      historyRecords = historyRecords.slice(0, 10);
+      persistHistory();
+      renderHistory();
+      showToast('已保存到充电记录');
+    }
+    function renderHistory() {
+      const box = $('historyList');
+      $('historyCount').textContent = historyRecords.length ? `（最近 ${historyRecords.length} 条）` : '';
+      if (!historyRecords.length) {
+        box.innerHTML = '<div class="text-sm text-gray-400 py-2">暂无记录，点击左侧「保存记录」添加。</div>';
+        return;
+      }
+      box.innerHTML = historyRecords.map((r, i) => {
+        const s = r.state || {};
+        const res = r.result || {};
+        const rng = `${esc(s.socFrom)}% → ${esc(s.socTo)}%`;
+        const loss = esc(s.loss);
+        const couponNote = s.couponOn
+          ? (res.usedCoupons > 0 ? `用券 ${res.usedCoupons} 张，减 ${money(res.discount)} 元` : '未达用券门槛')
+          : '未用券';
+        return `<div class="bg-gray-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-medium truncate">${esc(r.presetName || '自定义')} · ${esc(s.battery)} kWh · ${rng}</div>
+              <div class="text-xs text-gray-400 mt-1">损耗 ${loss}% · ${esc(couponNote)} · ${esc(r.time || '')}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-lg font-bold text-emerald-400 whitespace-nowrap">${money(res.netCost)} 元</div>
+                <div class="text-[11px] text-gray-400 whitespace-nowrap">电单价 ${unit(res.netPerKWh)} 元/度</div>
+              </div>
+              <button type="button" onclick="restoreRecord(${i})" class="px-3 py-2 rounded-xl text-xs bg-emerald-600 hover:bg-emerald-700 text-white">回填</button>
+              <button type="button" onclick="deleteRecord(${i})" title="删除这条记录" class="px-3 py-2 rounded-xl text-xs bg-gray-700 hover:bg-red-600 text-gray-300 hover:text-white">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    function restoreRecord(i) {
+      const rec = historyRecords[i];
+      if (!rec) return;
+      applyForm(rec.state || {});
+      calc();
+      showToast('已回填该条记录');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function deleteRecord(i) {
+      historyRecords.splice(i, 1);
+      persistHistory();
+      renderHistory();
+      showToast('已删除该条记录');
+    }
+    function clearHistory() {
+      if (!historyRecords.length) { showToast('暂无记录可清空'); return; }
+      if (!confirm('确定清空全部充电记录？')) return;
+      historyRecords = [];
+      persistHistory();
+      renderHistory();
+      showToast('已清空充电记录');
+    }
+
+    // ---------- 导出（JSON / CSV） ----------
+    function setExportFormat(fmt) {
+      exportFormat = fmt === 'csv' ? 'csv' : 'json';
+      updateExportUI();
+    }
+    function updateExportUI() {
+      document.querySelectorAll('[data-format]').forEach(btn => {
+        const active = btn.dataset.format === exportFormat;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-gray-400', !active);
+      });
+      $('exportBtnText').textContent = '导出 ' + exportFormat.toUpperCase();
+    }
+    function collectExportData() {
+      const inp = readForm();
+      const isSplit = inp.priceMode === 'split';
+      const price = isSplit ? (parseFloat(inp.elecPrice) + parseFloat(inp.serviceFee)) : parseFloat(inp.price);
+      const r = lastResult;
+      return {
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+        inputs: {
+          preset: getPresetLabel(),
+          batteryKWh: parseFloat(inp.battery),
+          socFromPercent: parseFloat(inp.socFrom),
+          socToPercent: parseFloat(inp.socTo),
+          lossPercent: parseFloat(inp.loss),
+          priceMode: isSplit ? 'split' : 'combined',
+          pricePerKWh: isFinite(price) ? Number(price.toFixed(4)) : null,
+          elecPricePerKWh: isSplit ? parseFloat(inp.elecPrice) : null,
+          serviceFeePerKWh: isSplit ? parseFloat(inp.serviceFee) : null,
+          couponOn: !!inp.couponOn,
+          couponThreshold: inp.couponOn ? parseFloat(inp.threshold) : null,
+          couponCut: inp.couponOn ? parseFloat(inp.cut) : null,
+          couponCount: inp.couponOn ? parseFloat(inp.count) : null,
+          consumptionPer100km: parseFloat(inp.consumption),
+          roundToTenthKWh: !!inp.roundTenth
+        },
+        result: {
+          addedKWh: r.addedKWh,
+          lossKWh: r.lossKWh,
+          chargedKWh: r.chargedKWh,
+          billedKWh: r.billedKWh,
+          addedRangeKm: r.addedRangeKm,
+          grossCost: r.grossCost,
+          usedCoupons: r.usedCoupons,
+          discount: r.discount,
+          netCost: r.netCost,
+          netPerKWh: r.netPerKWh,
+          costPer100: r.costPer100,
+          netCostPer100: r.netCostPer100,
+          costPerKm: r.costPerKm,
+          netCostPerKm: r.netCostPerKm
+        }
+      };
+    }
+    function csvCell(v) {
+      const s = (v === null || v === undefined) ? '' : String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function buildCSV(d) {
+      const i = d.inputs, r = d.result;
+      const rows = [['分类', '项目', '数值', '单位']];
+      rows.push(['输入', '车型配置', i.preset, '']);
+      rows.push(['输入', '电池总度数', i.batteryKWh, 'kWh']);
+      rows.push(['输入', '当前电量', i.socFromPercent, '%']);
+      rows.push(['输入', '充到电量', i.socToPercent, '%']);
+      rows.push(['输入', '充电损耗', i.lossPercent, '%']);
+      rows.push(['输入', '电价（合计）', i.pricePerKWh, '元/度']);
+      if (i.priceMode === 'split') {
+        rows.push(['输入', '电费', i.elecPricePerKWh, '元/度']);
+        rows.push(['输入', '服务费', i.serviceFeePerKWh, '元/度']);
+      }
+      rows.push(['输入', '使用优惠券', i.couponOn ? '是' : '否', '']);
+      if (i.couponOn) {
+        rows.push(['输入', '优惠券满额', i.couponThreshold, '元']);
+        rows.push(['输入', '优惠券减免', i.couponCut, '元']);
+        rows.push(['输入', '可用券张数', i.couponCount, '张']);
+      }
+      rows.push(['输入', '百公里电耗', i.consumptionPer100km, 'kWh/100km']);
+      rows.push(['输入', '按 0.1 度进位计费', i.roundToTenthKWh ? '是' : '否', '']);
+      rows.push(['结果', '电池增加电量', r.addedKWh, 'kWh']);
+      rows.push(['结果', '充电损耗电量', r.lossKWh, 'kWh']);
+      rows.push(['结果', '实际充电度数（桩端计量）', r.chargedKWh, 'kWh']);
+      rows.push(['结果', '计费度数', r.billedKWh, 'kWh']);
+      rows.push(['结果', '本次增加续航', r.addedRangeKm, 'km']);
+      rows.push(['结果', '充电所需金额（用券前）', r.grossCost, '元']);
+      rows.push(['结果', '使用券数', r.usedCoupons, '张']);
+      rows.push(['结果', '优惠券抵扣', r.discount, '元']);
+      rows.push(['结果', '算上优惠券的金额', r.netCost, '元']);
+      rows.push(['结果', '算上优惠券的电单价', r.netPerKWh, '元/度']);
+      rows.push(['结果', '百公里费用', r.costPer100, '元']);
+      rows.push(['结果', '算上优惠券的百公里费用', r.netCostPer100, '元']);
+      rows.push(['结果', '每公里费用', r.costPerKm, '元']);
+      rows.push(['结果', '算上优惠券的每公里费用', r.netCostPerKm, '元']);
+      rows.push(['信息', '导出时间', d.time, '']);
+      return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    }
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    function exportData() {
+      if (!lastResult) {
+        showToast('参数不完整或有误，无法导出');
+        return;
+      }
+      const data = collectExportData();
+      if (exportFormat === 'json') {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+        downloadBlob(blob, '拼好电计算器_计算结果.json');
+      } else {
+        const blob = new Blob(['\uFEFF' + buildCSV(data)], { type: 'text/csv;charset=utf-8' });
+        downloadBlob(blob, '拼好电计算器_计算结果.csv');
+      }
+      showToast(`已导出 ${exportFormat.toUpperCase()} 文件`);
+    }
+
+    // ---------- 初始化 ----------
+    window.onload = () => {
+      let savedTheme = 'dark';
+      try { savedTheme = localStorage.getItem('xmTheme') || 'dark'; } catch (e) {}
+      applyTheme(savedTheme === 'light');
+
+      // 自定义车型
+      customPresets = lsGet('xmCustomPresets', []);
+      if (!Array.isArray(customPresets)) customPresets = [];
+
+      // 记录
+      historyRecords = lsGet('xmRecords', []);
+      if (!Array.isArray(historyRecords)) historyRecords = [];
+
+      // 状态：URL 分享参数优先，其次本地缓存，最后默认值
+      let state = null;
+      const params = new URLSearchParams(location.search);
+      if (params.get('c')) state = decodeShare(params.get('c'));
+      if (!state) state = lsGet('xmState', null);
+      renderPresets();
+      applyForm(Object.assign({}, DEFAULTS, state || {}));
+      renderPresets();
+
+      // 输入为空时失焦标红，填上后恢复
+      document.querySelectorAll('input[type=number]').forEach(inp => {
+        inp.addEventListener('blur', () => {
+          if (inp.disabled) return;
+          inp.classList.toggle('input-error', inp.value.trim() === '');
+        });
+        inp.addEventListener('input', () => {
+          if (inp.value.trim() !== '') inp.classList.remove('input-error');
+        });
+      });
+
+      $('socFromRange').addEventListener('input', () => { $('socFrom').value = $('socFromRange').value; calc(); });
+      $('socToRange').addEventListener('input', () => { $('socTo').value = $('socToRange').value; calc(); });
+
+      updateExportUI();
+      renderHistory();
+      calc();
+    };
+  </script>
+</body>
+</html>

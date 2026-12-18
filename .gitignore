@@ -1,0 +1,12 @@
+# ===== 本机临时文件与工作区数据 =====
+/00.临时/
+/.workbuddy/
+/.wbapp_*.genie
+/*.miora
+
+# ===== 小程序工程（属于 main 分支，本分支不跟踪） =====
+/miniprogram/
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
