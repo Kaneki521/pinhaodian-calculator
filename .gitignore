@@ -1,0 +1,22 @@
+# ===== 本机临时文件与工作区数据 =====
+/00.临时/
+/.workbuddy/
+/.wbapp_*.genie
+/*.miora
+
+# ===== 网页端文件（只存在于 web 分支，不纳入 main） =====
+/index.html
+
+# ===== 小程序依赖与私有配置 =====
+/miniprogram/node_modules/
+/miniprogram/project.private.config.json
+/miniprogram/.workbuddy/
+
+# ===== 图标母版与旧稿（只保留上传用尺寸） =====
+/assets/app-icon-square.png
+/assets/app-icon.png
+/assets/*.miora
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db

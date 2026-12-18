@@ -1,0 +1,325 @@
+<page-meta page-style="{{pageStyle}}"></page-meta>
+<view class="page {{themeClass}}">
+  <view class="hero">
+    <view class="hero-logo">🔋</view>
+    <view class="hero-text">
+      <text class="hero-title">拼好电计算器</text>
+      <text class="hero-sub">充电优惠 · 满减电费计算</text>
+    </view>
+    <view class="theme-seg">
+      <text id="themeAuto" class="theme-seg-item {{themeMode === 'auto' ? 'theme-seg-active' : ''}}" data-mode="auto" bindtap="onThemeMode">自动</text>
+      <text id="themeLight" class="theme-seg-item {{themeMode === 'light' ? 'theme-seg-active' : ''}}" data-mode="light" bindtap="onThemeMode">浅色</text>
+      <text id="themeDark" class="theme-seg-item {{themeMode === 'dark' ? 'theme-seg-active' : ''}}" data-mode="dark" bindtap="onThemeMode">深色</text>
+    </view>
+  </view>
+
+  <!-- 常用配置 -->
+  <view class="card">
+    <text class="card-title">常用配置（车型电池）</text>
+    <view class="preset-grid">
+      <view wx:for="{{presetButtons}}" wx:key="key" id="preset-{{index}}" class="preset {{item.active ? 'preset-active' : ''}}" data-key="{{item.key}}" bindtap="onPresetTap">
+        <text class="preset-name">{{item.name}}</text>
+        <text class="preset-sub">{{item.sub}}</text>
+        <text wx:if="{{item.removable}}" class="preset-del" data-id="{{item.id}}" catchtap="onRemovePreset">×</text>
+      </view>
+    </view>
+    <view class="inline-row">
+      <input id="myPresetNameInput" class="text-input" maxlength="20" placeholder="存为我的车型（如：我的 SU7）" value="{{myPresetName}}" bindinput="onMyPresetNameInput" />
+      <button id="savePresetBtn" class="btn btn-emerald btn-sm" bindtap="onSavePreset">保存当前电池</button>
+    </view>
+    <text class="hint">电池容量取自新一代 SU7 官方参数配置表，选择后自动填入电池总度数，仍可手动修改；自定义车型保存在本机。</text>
+  </view>
+
+  <!-- 输入参数 -->
+  <view class="card">
+    <text class="card-title">输入参数</text>
+
+    <view class="field">
+      <text class="field-label">电池总度数 (kWh)</text>
+      <input id="batteryInput" class="field-input field-input-lg {{invalid.battery ? 'input-error' : ''}}" type="digit" value="{{battery}}" data-field="battery" bindinput="onBatteryInput" bindblur="onFieldBlur" placeholder="73" />
+    </view>
+
+    <view class="grid-2">
+      <view class="field">
+        <text class="field-label">当前电量 (%)</text>
+        <input id="socFromInput" class="field-input field-input-lg {{invalid.socFrom ? 'input-error' : ''}}" type="digit" value="{{socFrom}}" data-field="socFrom" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="20" />
+        <slider class="slider" min="0" max="100" step="1" value="{{sliderFrom}}" activeColor="#10b981" backgroundColor="{{isDark ? '#1e293b' : '#e2e8f0'}}" block-size="18" bindchange="onFromSlider" />
+      </view>
+      <view class="field">
+        <text class="field-label">充到电量 (%)</text>
+        <input id="socToInput" class="field-input field-input-lg {{invalid.socTo ? 'input-error' : ''}}" type="digit" value="{{socTo}}" data-field="socTo" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="100" />
+        <slider class="slider" min="0" max="100" step="1" value="{{sliderTo}}" activeColor="#10b981" backgroundColor="{{isDark ? '#1e293b' : '#e2e8f0'}}" block-size="18" bindchange="onToSlider" />
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">充电损耗 (%)</text>
+      <input id="lossInput" class="field-input {{invalid.loss ? 'input-error' : ''}}" type="digit" value="{{loss}}" data-field="loss" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="8" />
+      <view class="chip-row">
+        <text id="lossChip8" class="chip" data-value="8" bindtap="onLossQuick">公共快充 8%</text>
+        <text id="lossChip7" class="chip" data-value="7" bindtap="onLossQuick">家用交流桩 7%</text>
+        <text id="lossChip15" class="chip" data-value="15" bindtap="onLossQuick">随车充/插座 15%</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="label-row">
+        <text class="field-label field-label-inline">电价 (元/度)</text>
+        <view class="seg">
+          <text id="modeCombined" class="seg-item {{priceMode === 'combined' ? 'seg-active' : ''}}" data-mode="combined" bindtap="onPriceMode">合计电价</text>
+          <text id="modeSplit" class="seg-item {{priceMode === 'split' ? 'seg-active' : ''}}" data-mode="split" bindtap="onPriceMode">电费 + 服务费</text>
+        </view>
+      </view>
+      <block wx:if="{{priceMode === 'combined'}}">
+        <input id="priceInput" class="field-input field-input-lg {{invalid.price ? 'input-error' : ''}}" type="digit" value="{{price}}" data-field="price" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="0.6898" />
+      </block>
+      <block wx:else>
+        <view class="grid-2">
+          <view class="field">
+            <text class="sub-label">电费 (元/度)</text>
+            <input id="elecPriceInput" class="field-input {{invalid.elecPrice ? 'input-error' : ''}}" type="digit" value="{{elecPrice}}" data-field="elecPrice" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="0.2898" />
+          </view>
+          <view class="field">
+            <text class="sub-label">服务费 (元/度)</text>
+            <input id="serviceFeeInput" class="field-input {{invalid.serviceFee ? 'input-error' : ''}}" type="digit" value="{{serviceFee}}" data-field="serviceFee" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="0.4" />
+          </view>
+        </view>
+        <view class="chip-row">
+          <text class="chip-label">电费示例：</text>
+          <text id="elecChip1" class="chip" data-value="0.29" bindtap="onElecQuick">谷电 0.29</text>
+          <text id="elecChip2" class="chip" data-value="0.6" bindtap="onElecQuick">平电 0.60</text>
+          <text id="elecChip3" class="chip" data-value="0.9" bindtap="onElecQuick">峰电 0.90</text>
+        </view>
+        <text class="hint">合计电价：<text class="emerald-text">{{priceSumText}}</text> 元/度（示例价请按当地修改）</text>
+      </block>
+      <text class="hint">充电损耗：充电桩计量电量比电池实际充入多出的比例（损耗 8% 表示充入 1 度需从桩端取 1 ÷ 0.92 ≈ 1.09 度）。</text>
+      <text class="hint">常见参考值：公共快充 5%–10%、家用交流桩 5%–10%、随车充/普通插座 12%–20%；功率越低、充电越慢，损耗越高。</text>
+    </view>
+  </view>
+
+  <!-- 满减优惠券（多券种券包） -->
+  <view class="card">
+    <view class="label-row">
+      <text class="card-title card-title-inline">满减优惠券</text>
+      <view class="switch-row">
+        <text class="switch-label">使用优惠券</text>
+        <switch id="couponSwitch" checked="{{couponOn}}" color="#10b981" bindchange="onCouponSwitch" />
+      </view>
+    </view>
+
+    <!-- 结算方式 -->
+    <view class="label-row coupon-mode-row">
+      <text class="sub-label coupon-mode-label">结算方式</text>
+      <view class="seg">
+        <text id="modeSingle" class="seg-item {{splitMode === 'single' ? 'seg-active' : ''}}" data-mode="single" bindtap="onSplitMode">单笔结算</text>
+        <text id="modeSplitOrder" class="seg-item {{splitMode === 'split' ? 'seg-active' : ''}}" data-mode="split" bindtap="onSplitMode">可拆单结算</text>
+      </view>
+    </view>
+    <text class="hint coupon-mode-hint">{{splitMode === 'split' ? '可拆单：金额可拆成多单，每单达到门槛用 1 张券，自动组合求总减免最大；需运营商支持拆单或中途停止重新下单。' : '单笔结算：一单只能核销 1 张券，自动选择减免最大的可用券，其余券留到下次。'}}</text>
+
+    <!-- 券包列表 -->
+    <view wx:if="{{coupons.length === 0}}" class="coupon-empty">券包为空：点下方快捷按钮添加优惠券（默认不使用优惠券）。</view>
+    <view wx:for="{{coupons}}" wx:key="id" class="coupon-item">
+      <view class="coupon-item-head">
+        <text class="coupon-item-title">优惠券 {{index + 1}}</text>
+        <text id="couponDel-{{index}}" class="coupon-del" data-idx="{{index}}" bindtap="onRemoveCoupon">删除</text>
+      </view>
+      <view class="coupon-grid">
+        <view class="coupon-field">
+          <text class="sub-label">满 (元)</text>
+          <input id="couponThreshold-{{index}}" class="field-input field-input-sm {{item.errThreshold ? 'input-error' : ''}}" type="digit" value="{{item.threshold}}" data-idx="{{index}}" data-field="threshold" bindinput="onCouponFieldInput" bindblur="onCouponFieldBlur" placeholder="16" />
+        </view>
+        <view class="coupon-field">
+          <text class="sub-label">减 (元)</text>
+          <input id="couponCut-{{index}}" class="field-input field-input-sm {{item.errCut ? 'input-error' : ''}}" type="digit" value="{{item.cut}}" data-idx="{{index}}" data-field="cut" bindinput="onCouponFieldInput" bindblur="onCouponFieldBlur" placeholder="15" />
+        </view>
+        <view class="coupon-field coupon-qty-field">
+          <text class="sub-label">持有张数</text>
+          <view class="stepper">
+            <text id="qtyMinus-{{index}}" class="stepper-btn" data-idx="{{index}}" data-delta="-1" bindtap="onCouponQtyStep">−</text>
+            <input id="couponQty-{{index}}" class="stepper-input {{item.errQty ? 'input-error' : ''}}" type="number" value="{{item.qty}}" data-idx="{{index}}" bindinput="onCouponQtyInput" bindblur="onCouponQtyBlur" />
+            <text id="qtyPlus-{{index}}" class="stepper-btn" data-idx="{{index}}" data-delta="1" bindtap="onCouponQtyStep">+</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 快捷添加 -->
+    <view class="chip-row coupon-add-row">
+      <text class="chip-label">快捷添加：</text>
+      <text id="addCoupon1615" class="chip" bindtap="onAddCoupon1615">+ 满16减15</text>
+      <text id="addCoupon102" class="chip" bindtap="onAddCoupon102">+ 满10减2</text>
+      <text id="addCouponCustom" class="chip" bindtap="onAddCouponCustom">+ 自定义</text>
+    </view>
+    <text class="hint">快捷按钮每点一次加 1 张，相同满减自动合并张数；自定义可改满/减/张数。券包保存在本机，最多 8 种券。</text>
+  </view>
+
+  <!-- 电耗与取整 -->
+  <view class="card">
+    <view class="field">
+      <text class="field-label">百公里电耗 (kWh/100km)</text>
+      <input id="consumptionInput" class="field-input {{invalid.consumption ? 'input-error' : ''}}" type="digit" value="{{consumption}}" data-field="consumption" bindinput="onFieldInput" bindblur="onFieldBlur" placeholder="13" />
+      <text class="hint">参考值，可按实际驾驶习惯调整（电耗越低，百公里费用与每公里费用越低）。</text>
+    </view>
+    <view class="switch-row switch-row-block">
+      <view class="switch-text">
+        <text class="switch-label">按桩端 0.1 度进位计费</text>
+        <text class="switch-desc">部分充电桩按 0.1 度向上取整计费，开启后金额按取整后的度数计算。</text>
+      </view>
+      <switch id="roundSwitch" checked="{{roundTenth}}" color="#10b981" bindchange="onRoundSwitch" />
+    </view>
+  </view>
+
+  <!-- 操作 -->
+  <view class="action-row">
+    <button id="saveRecordBtn" class="btn btn-emerald" bindtap="onSaveRecord">保存记录</button>
+    <button id="shareBtn" class="btn btn-ghost" open-type="share">分享好友</button>
+    <button id="exportBtn" class="btn btn-blue" bindtap="onExportTap">导出/复制</button>
+  </view>
+
+  <!-- 提示 -->
+  <view wx:if="{{noticeMode}}" class="notice {{noticeMode === 'error' ? 'notice-error' : 'notice-warn'}}">
+    <text class="notice-title">{{noticeTitle}}</text>
+    <text class="notice-text">{{noticeText}}</text>
+  </view>
+
+  <block wx:if="{{!noticeMode}}">
+    <!-- 1 核心条件 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-index">1</text>
+        <text class="section-title">核心条件</text>
+      </view>
+      <view class="card summary-grid">
+        <view class="summary-item" wx:for="{{summaryItems}}" wx:key="label">
+          <text class="summary-label">{{item.label}}</text>
+          <text class="summary-value">{{item.value}}</text>
+          <text class="summary-sub">{{item.sub}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2 实际充电度数 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-index">2</text>
+        <text class="section-title">实际充电度数</text>
+      </view>
+      <view class="card energy-grid">
+        <view class="energy-item" wx:for="{{energyCards}}" wx:key="label">
+          <text class="summary-label">{{item.label}}</text>
+          <text class="energy-value {{item.highlight ? 'emerald-text' : ''}}">{{item.value}}</text>
+          <text class="summary-sub">{{item.sub}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3 费用与电单价 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-index">3</text>
+        <text class="section-title">费用与电单价</text>
+      </view>
+      <view class="fee-box">
+        <view class="fee-top">
+          <view class="fee-main">
+            <text class="fee-main-label">算上优惠券的金额（实付）</text>
+            <text class="fee-net">{{netCostText}}</text>
+          </view>
+          <view class="fee-sub">
+            <text class="fee-main-label">充电所需金额（用券前）</text>
+            <text class="fee-gross">{{grossCostText}}</text>
+            <text class="coupon-tag {{couponTagClass}}">{{couponTag}}</text>
+          </view>
+        </view>
+        <view class="fee-grid">
+          <view class="fee-item" wx:for="{{feeMetrics}}" wx:key="label">
+            <text class="summary-label">{{item.label}}</text>
+            <text class="fee-value {{item.highlight ? 'emerald-text' : ''}}">{{item.value}}</text>
+          </view>
+        </view>
+      </view>
+      <text class="hint">口径：券后电单价 = 券后实付金额 ÷ 计费度数；百公里费用 = 百公里电耗 × 每度电池电量成本（充电金额 ÷ 电池增加电量，已含充电损耗）；每公里费用 = 百公里费用 ÷ 100。{{roundNote}}</text>
+    </view>
+
+    <!-- 4 用券前后对比 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-index">4</text>
+        <text class="section-title">用券前后对比</text>
+      </view>
+      <view wx:if="{{hasCompare}}" class="card table-card">
+        <view class="t-row t-head">
+          <text class="t-cell t-label">指标</text>
+          <text class="t-cell">不使用优惠券</text>
+          <text class="t-cell">{{compareColTitle}}</text>
+          <text class="t-cell">节省</text>
+        </view>
+        <view class="t-row" wx:for="{{compareRows}}" wx:key="label">
+          <text class="t-cell t-label">{{item.label}}</text>
+          <text class="t-cell">{{item.before}}</text>
+          <text class="t-cell emerald-text t-strong">{{item.after}}</text>
+          <text class="t-cell emerald-text">{{item.save}}</text>
+        </view>
+      </view>
+      <view wx:else class="card empty-compare">{{compareEmptyText}}</view>
+    </view>
+
+    <!-- 5 优惠券与充电建议 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-index">5</text>
+        <text class="section-title">优惠券与充电建议</text>
+      </view>
+      <view class="card advice-card">
+        <view class="advice-item" wx:for="{{adviceItems}}" wx:key="n">
+          <text class="advice-n">{{item.n}}</text>
+          <text class="advice-text">{{item.text}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 图表 -->
+    <view class="section">
+      <view class="card chart-card">
+        <text class="chart-title">实付金额随充到电量变化（元）</text>
+        <canvas type="2d" id="trendCanvas" class="chart-canvas"></canvas>
+      </view>
+      <view class="card chart-card">
+        <text class="chart-title">本次充电金额去向（元）</text>
+        <canvas type="2d" id="donutCanvas" class="chart-canvas"></canvas>
+      </view>
+    </view>
+  </block>
+
+  <!-- 充电记录 -->
+  <view class="card">
+    <view class="label-row">
+      <text class="card-title card-title-inline">充电记录 {{recordsCountText}}</text>
+      <text id="clearRecordsBtn" class="text-btn" bindtap="onClearRecords">清空记录</text>
+    </view>
+    <view wx:if="{{!hasRecords}}" class="empty-records">暂无记录，点击上方「保存记录」添加。</view>
+    <view wx:for="{{recordsView}}" wx:key="idx" class="record">
+      <view class="record-main">
+        <text class="record-title">{{item.main}}</text>
+        <text class="record-sub">{{item.sub}}</text>
+      </view>
+      <view class="record-right">
+        <text class="record-net">{{item.netText}}</text>
+        <text class="record-per">电单价 {{item.perKWhText}}</text>
+      </view>
+      <view class="record-actions">
+        <text id="restore-{{item.idx}}" class="mini-btn mini-btn-emerald" data-idx="{{item.idx}}" bindtap="onRestoreRecord">回填</text>
+        <text id="delete-{{item.idx}}" class="mini-btn mini-btn-danger" data-idx="{{item.idx}}" bindtap="onDeleteRecord">删除</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card tips-card">
+    <text class="card-title">拼好电专家提示</text>
+    <text class="tip-line">· 实际充电度数 = 电池增加电量 ÷ (1 − 损耗率)</text>
+    <text class="tip-line">· 优惠券每单限用一张，多张券会自动按可拆单的最优方案计算</text>
+    <text class="tip-line">· 券后电单价 = 券后实付金额 ÷ 计费度数</text>
+  </view>
+  <text class="footer-note">结果仅供参考，实际费用以充电平台结算为准。</text>
+</view>
